@@ -1083,6 +1083,7 @@ async function sessionResponse(request: Request, env: Env): Promise<Response> {
     return json({
       authenticated: true,
       user: auth.user,
+      ...deriveEmailCompany(auth.user.email),
     });
   } catch {
     return json({ authenticated: false });
@@ -1247,6 +1248,209 @@ async function dismissWelcome(request: Request, env: Env): Promise<Response> {
   return json({ ok: true });
 }
 
+const VALID_PERSONAS = new Set(["default", "finance", "marketing", "product"]);
+
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+  "icloud.com", "me.com", "mac.com", "yahoo.com", "yahoo.co.uk", "yahoo.fr", "ymail.com",
+  "proton.me", "protonmail.com", "pm.me", "aol.com", "fastmail.com", "fastmail.fm",
+  "zoho.com", "hey.com", "gmx.com", "gmx.de", "web.de", "tutanota.com", "tuta.io", "mail.com",
+]);
+
+const KNOWN_COMPANY_DOMAINS: Record<string, { name: string; website: string }> = {
+  "repl.it": { name: "Replit", website: "https://replit.com" },
+  "replit.com": { name: "Replit", website: "https://replit.com" },
+};
+
+function isSafePublicHostname(domain: string): boolean {
+  if (!domain || domain.length > 253) return false;
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(domain)) return false;
+  // Reject IPv4 literals and private/internal pseudo-TLDs.
+  if (/^\d+(?:\.\d+)+$/.test(domain)) return false;
+  const blockedSuffixes = [".local", ".localhost", ".internal", ".corp", ".lan", ".home", ".arpa", ".invalid", ".example", ".test"];
+  if (blockedSuffixes.some((suffix) => domain.endsWith(suffix))) return false;
+  return true;
+}
+
+function titleCaseDomainBase(domain: string): string {
+  const base = domain.split(".")[0] ?? domain;
+  return base
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ") || domain;
+}
+
+function deriveEmailCompany(email?: string): {
+  emailDomain: string | null;
+  isWorkEmail: boolean;
+  suggestedCompanyName: string | null;
+  suggestedWebsite: string | null;
+} {
+  if (!email || !email.includes("@")) {
+    return { emailDomain: null, isWorkEmail: false, suggestedCompanyName: null, suggestedWebsite: null };
+  }
+  const domain = email.split("@").pop()?.trim().toLowerCase() ?? "";
+  if (!domain || !isSafePublicHostname(domain)) {
+    return { emailDomain: domain || null, isWorkEmail: false, suggestedCompanyName: null, suggestedWebsite: null };
+  }
+  if (PERSONAL_EMAIL_DOMAINS.has(domain)) {
+    return { emailDomain: domain, isWorkEmail: false, suggestedCompanyName: null, suggestedWebsite: null };
+  }
+  const known = KNOWN_COMPANY_DOMAINS[domain];
+  if (known) {
+    return { emailDomain: domain, isWorkEmail: true, suggestedCompanyName: known.name, suggestedWebsite: known.website };
+  }
+  return {
+    emailDomain: domain,
+    isWorkEmail: true,
+    suggestedCompanyName: titleCaseDomainBase(domain),
+    suggestedWebsite: `https://${domain}`,
+  };
+}
+
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanCompanyText(value: unknown, maxLen: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, maxLen);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+async function companyLookupResponse(request: Request, env: Env): Promise<Response> {
+  const auth = await authenticatedSession(request, env);
+  if (!auth) return json({ error: "Sign in required" }, { status: 401 });
+  const rawDomain = new URL(request.url).searchParams.get("domain")?.trim().toLowerCase() ?? "";
+  if (!isSafePublicHostname(rawDomain) || PERSONAL_EMAIL_DOMAINS.has(rawDomain)) {
+    return json({ error: "Invalid public domain" }, { status: 400 });
+  }
+  const known = KNOWN_COMPANY_DOMAINS[rawDomain];
+  if (known) {
+    return json({ domain: rawDomain, companyName: known.name, website: known.website, source: "known" });
+  }
+  const fallbackName = titleCaseDomainBase(rawDomain);
+  const website = `https://${rawDomain}`;
+  try {
+    const response = await fetch(website, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(2000),
+      headers: { accept: "text/html", "user-agent": "ReplitLearn/1.0" },
+    });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("text/html")) {
+      return json({ domain: rawDomain, companyName: fallbackName, website, source: "domain" });
+    }
+    const html = (await response.text()).slice(0, 32_768);
+    const ogMatch =
+      /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']{1,100})["']/i.exec(html) ??
+      /<meta[^>]+content=["']([^"']{1,100})["'][^>]+property=["']og:site_name["']/i.exec(html);
+    const titleMatch = /<title[^>]*>([^<]{1,120})<\/title>/i.exec(html);
+    const rawCandidate = ogMatch?.[1] ?? titleMatch?.[1]?.split(/\s[|\u2013\u2014:-]\s/)[0];
+    const cleaned = rawCandidate ? decodeHtmlEntities(rawCandidate).slice(0, 80) : "";
+    return json({
+      domain: rawDomain,
+      companyName: cleaned || fallbackName,
+      website,
+      source: cleaned ? "site" : "domain",
+    });
+  } catch {
+    return json({ domain: rawDomain, companyName: fallbackName, website, source: "domain" });
+  }
+}
+
+async function profileResponse(request: Request, env: Env): Promise<Response> {
+  if (request.method === "POST" && !sameOrigin(request)) {
+    return json({ error: "Invalid request origin" }, { status: 403 });
+  }
+  const auth = await authenticatedSession(request, env);
+  if (!auth) return json({ error: "Sign in required" }, { status: 401 });
+  const emailInfo = deriveEmailCompany(auth.user.email);
+
+  if (request.method === "GET") {
+    if (!env.NEON_DATABASE_URL) {
+      return json({ persona: null, companyName: null, companyWebsite: null, ...emailInfo, storage: "local" });
+    }
+    try {
+      const sql = neon(env.NEON_DATABASE_URL);
+      const u = auth.user;
+      await sql`INSERT INTO users (id, username, first_name, email, email_verified, profile_image_url)
+                VALUES (${u.id}, ${u.username}, ${u.firstName ?? null}, ${u.email ?? null}, ${u.emailVerified}, ${u.profileImageUrl ?? null})
+                ON CONFLICT (id) DO NOTHING`;
+      const [row] = await sql`SELECT persona, company_name, company_website FROM users WHERE id = ${u.id}` as Array<{
+        persona: string | null;
+        company_name: string | null;
+        company_website: string | null;
+      }>;
+      const persona = row?.persona && VALID_PERSONAS.has(row.persona) ? row.persona : null;
+      return json({
+        persona,
+        companyName: row?.company_name ?? null,
+        companyWebsite: row?.company_website ?? null,
+        ...emailInfo,
+        storage: "neon",
+      });
+    } catch {
+      return json({ persona: null, companyName: null, companyWebsite: null, ...emailInfo, storage: "local" });
+    }
+  }
+
+  const body = await readJson(request);
+  const hasPersona = "persona" in body;
+  const hasCompanyName = "companyName" in body;
+  const hasCompanyWebsite = "companyWebsite" in body;
+  const persona = typeof body.persona === "string" && VALID_PERSONAS.has(body.persona) ? body.persona : undefined;
+  if (hasPersona && !persona) return json({ error: "Invalid persona" }, { status: 400 });
+  if (!hasPersona && !hasCompanyName && !hasCompanyWebsite) {
+    return json({ error: "Nothing to update" }, { status: 400 });
+  }
+  const companyName = hasCompanyName ? cleanCompanyText(body.companyName, 80) : undefined;
+  const companyWebsite = hasCompanyWebsite ? cleanCompanyText(body.companyWebsite, 160) : undefined;
+
+  if (!env.NEON_DATABASE_URL) {
+    return json({ persona: persona ?? null, companyName: companyName ?? null, companyWebsite: companyWebsite ?? null, saved: false, storage: "local" });
+  }
+  try {
+    const sql = neon(env.NEON_DATABASE_URL);
+    const u = auth.user;
+    await sql`INSERT INTO users (id, username, first_name, email, email_verified, profile_image_url)
+              VALUES (${u.id}, ${u.username}, ${u.firstName ?? null}, ${u.email ?? null}, ${u.emailVerified}, ${u.profileImageUrl ?? null})
+              ON CONFLICT (id) DO NOTHING`;
+    if (hasPersona && persona) {
+      await sql`UPDATE users SET persona = ${persona}, persona_updated_at = now() WHERE id = ${u.id}`;
+    }
+    if (hasCompanyName) {
+      await sql`UPDATE users SET company_name = ${companyName ?? null} WHERE id = ${u.id}`;
+    }
+    if (hasCompanyWebsite) {
+      await sql`UPDATE users SET company_website = ${companyWebsite ?? null} WHERE id = ${u.id}`;
+    }
+    const [row] = await sql`SELECT persona, company_name, company_website FROM users WHERE id = ${u.id}` as Array<{
+      persona: string | null;
+      company_name: string | null;
+      company_website: string | null;
+    }>;
+    return json({
+      persona: row?.persona ?? null,
+      companyName: row?.company_name ?? null,
+      companyWebsite: row?.company_website ?? null,
+      saved: true,
+      storage: "neon",
+    });
+  } catch {
+    return json({ persona: persona ?? null, companyName: companyName ?? null, companyWebsite: companyWebsite ?? null, saved: false, storage: "local" });
+  }
+}
+
 async function logout(request: Request, env: Env): Promise<Response> {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, { status: 403 });
   const id = cookieValue(request, SESSION_COOKIE);
@@ -1331,6 +1535,8 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
   if (pathname === "/api/auth/callback" && request.method === "GET") return finishLogin(request, env, ctx);
   if (pathname === "/api/auth/session" && request.method === "GET") return sessionResponse(request, env);
   if (pathname === "/api/auth/logout" && request.method === "POST") return logout(request, env);
+  if (pathname === "/api/profile" && ["GET", "POST"].includes(request.method)) return profileResponse(request, env);
+  if (pathname === "/api/profile/company-lookup" && request.method === "GET") return companyLookupResponse(request, env);
   if (pathname === "/api/progress" && request.method === "GET") return getProgress(request, env);
   if (pathname === "/api/progress/seen" && request.method === "POST") return markLessonSeen(request, env);
   if (pathname === "/api/progress/complete" && request.method === "POST") return completeLesson(request, env);

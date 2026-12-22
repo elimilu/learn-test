@@ -1262,3 +1262,53 @@
 .lesson-content p.project-link-hint { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; font-size: 14px; color: var(--replit-medium-gray); }
 .project-link-card.is-open p.project-link-hint { color: #23734d; }
 .project-link-hint button { margin-left: auto; border: 0; background: none; font: inherit; font-size: 13px; color: var(--replit-dark-gray); text-decoration: underline; cursor: pointer; }
+/* Learning track switcher in top-right settings dock and post-sign-in picker modal. */
+.learn-dock-track { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--replit-light-silver); border-radius: 999px; background: var(--replit-off-white); color: var(--replit-off-black); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.learn-dock-track:hover, .learn-dock-track[aria-expanded="true"] { background: var(--replit-light-gray); }
+.learn-dock-track.is-custom { border-color: var(--replit-off-black); }
+.learn-dock-track:focus-visible { outline: 2px solid var(--replit-off-black); outline-offset: 2px; }
+.app-shell .learn-settings-panel.learn-track-panel { width: min(320px, calc(100vw - 36px)); }
+.learn-sign-in-modal.learn-onboarding-modal { width: min(500px, calc(100vw - 32px)); padding: 30px 30px 26px; text-align: left; }
+.learn-sign-in-modal.learn-onboarding-modal h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.03em; margin: 0 0 8px; }
+.learn-sign-in-modal.learn-onboarding-modal p.onboarding-subtitle { font-size: 14px; line-height: 1.5; margin: 0 0 20px; color: var(--replit-medium-gray); }
+.onboarding-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.onboarding-dots { display: flex; align-items: center; gap: 6px; }
+.onboarding-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--replit-light-silver); transition: width 220ms ease, background 220ms ease; }
+.onboarding-dot.is-done { background: var(--replit-dark-gray); }
+.onboarding-dot.is-active { width: 22px; background: var(--replit-off-black); }
+.onboarding-step-label { font-size: 12px; font-weight: 500; color: var(--replit-medium-gray); letter-spacing: .02em; }
+.onboarding-carousel-viewport { overflow: hidden; margin: 0 -4px; }
+.onboarding-carousel-track { display: flex; align-items: flex-start; transition: transform 280ms cubic-bezier(.22, .8, .28, 1); }
+.onboarding-slide { flex: 0 0 100%; width: 100%; box-sizing: border-box; padding: 4px; opacity: 0.3; transition: opacity 220ms ease; }
+.onboarding-slide.is-active { opacity: 1; }
+.learn-persona-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.learn-persona-option { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border: 1px solid var(--replit-light-silver); border-radius: 14px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; transition: border-color 140ms ease, background 140ms ease; }
+.learn-persona-option:hover { background: var(--replit-light-gray); border-color: var(--replit-dark-gray); }
+.learn-persona-option.selected { border-color: var(--replit-off-black); background: var(--replit-light-gray); }
+.learn-persona-option strong { font-size: 15px; font-weight: 600; }
+.learn-persona-option small { font-size: 12.5px; line-height: 1.38; color: var(--replit-medium-gray); }
+.learn-dock-track-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onboarding-company-fields { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+.onboarding-company-fields label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 500; color: var(--replit-medium-gray); }
+.onboarding-company-fields input, .learn-dock-company-form input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--replit-light-silver); border-radius: 10px; background: var(--replit-off-white); color: var(--replit-off-black); font: inherit; font-size: 14px; }
+.onboarding-company-fields input:focus, .learn-dock-company-form input:focus { outline: 2px solid var(--replit-off-black); outline-offset: 1px; }
+.learn-persona-kestrel-btn { border: 0; padding: 0; background: none; color: var(--replit-dark-gray); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.onboarding-footer { margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.onboarding-footer-end { justify-content: flex-end; }
+.onboarding-back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--replit-dark-gray); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.onboarding-back-btn:hover { background: var(--replit-light-gray); color: var(--replit-off-black); }
+.learn-persona-submit { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: 0; border-radius: 10px; background: var(--replit-off-black); color: var(--replit-off-white); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.learn-persona-submit:hover { opacity: 0.92; }
+.onboarding-summary-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin-bottom: 14px; border: 1px solid var(--replit-light-silver); border-radius: 999px; background: var(--replit-light-gray); font-size: 12.5px; font-weight: 600; color: var(--replit-off-black); }
+.onboarding-start-actions { display: flex; flex-direction: column; gap: 10px; }
+.onboarding-primary-cta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 13px 18px; border: 0; border-radius: 12px; background: var(--replit-off-black); color: var(--replit-off-white); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.onboarding-primary-cta:hover { opacity: 0.92; }
+.onboarding-secondary-cta { width: 100%; padding: 11px 16px; border: 1px solid var(--replit-light-silver); border-radius: 12px; background: transparent; color: var(--replit-off-black); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.onboarding-secondary-cta:hover { background: var(--replit-light-gray); }
+.learn-dock-company-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--replit-light-silver); display: flex; flex-direction: column; gap: 8px; }
+.learn-dock-company-actions { display: flex; gap: 8px; }
+.learn-dock-company-save { flex: 1; padding: 7px 10px; border: 0; border-radius: 8px; background: var(--replit-off-black); color: var(--replit-off-white); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.learn-dock-company-reset { padding: 7px 10px; border: 1px solid var(--replit-light-silver); border-radius: 8px; background: transparent; color: var(--replit-off-black); font: inherit; font-size: 13px; cursor: pointer; }
+.learn-dock-company-reset:hover { background: var(--replit-light-gray); }
+@media (max-width: 520px) { .learn-persona-grid { grid-template-columns: 1fr; } .learn-sign-in-modal.learn-onboarding-modal { padding: 24px 20px 22px; } }
+@media (prefers-reduced-motion: reduce) { .onboarding-carousel-track, .onboarding-slide, .onboarding-dot { transition: none; } }

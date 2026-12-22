@@ -13,7 +13,8 @@ import { CourseCertificate } from "./course-certificate";
 import { LessonPrompt } from "./lesson-prompt";
 import { LessonQuizCard } from "./lesson-quiz-card";
 import { LEARN_DEV_MODE } from "./learn-mode";
-import { courseModules, coursePillars, learnSegment, lessonUrl, lessonUnlocks, isAvailablePillar, isAvailableModule, availableLessonUrls, type CourseModule, type CoursePillar, type CoursePillarId, type LessonUnlock } from "./course-structure";
+import { courseModules, coursePillars, learnSegment, lessonId, lessonUrl, lessonUnlocks, isAvailablePillar, isAvailableModule, availableLessonUrls, type CourseModule, type CoursePillar, type CoursePillarId, type LessonUnlock } from "./course-structure";
+import { PERSONA_OPTIONS, isPersonaId, parsePersonaParam, personaLabel, resolveLesson, type PersonaId } from "./personas";
 import { RecipeBuildProvider, RecipeBuildStep, RecipeBuildStatus, ProjectLessonStep, useRecipeActivity, RECIPE_PROMPT, RECIPE_DEMO } from "./recipe-build";
 import {
   ReplitPromptComposer,
@@ -104,11 +105,13 @@ function FrontendExample() {
 
 // Renders [label](https://...) in lesson copy as an external link; everything else stays plain text.
 function LinkedText({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
-  return <>{parts.map((part, index) => {
-    const match = /^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/.exec(part);
-    return match ? <a key={index} href={match[2]} target="_blank" rel="noopener noreferrer">{match[1]}</a> : part;
-  })}</>;
+  return <>{inlineParts(text).map((part, index) => (
+    part.href
+      ? <a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.bold ? <strong>{part.text}</strong> : part.text}</a>
+      : part.bold
+        ? <strong key={index}>{part.text}</strong>
+        : <span key={index}>{part.text}</span>
+  ))}</>;
 }
 
 // The lesson's prompt as a Replit chat bubble. Clicking it copies the prompt; hovering shows how.
@@ -257,13 +260,13 @@ function ChatExchange({ exchange, stream = false, note = true, onDone }: { excha
     if (exchange.imageCard) list.push({ kind: "image", parts: [{ text: "image" }] });
     (exchange.rich ?? []).forEach((block) => {
       if ("p" in block) list.push({ kind: "p", parts: inlineParts(block.p) });
-      else if ("h" in block) list.push({ kind: "h", parts: [{ text: block.h }] });
+      else if ("h" in block) list.push({ kind: "h", parts: inlineParts(block.h) });
       else if ("ul" in block) block.ul.forEach((item) => list.push({ kind: "uli", parts: inlineParts(item) }));
       else list.push({ kind: "table", parts: [{ text: "table" }], table: block.table });
     });
-    (exchange.items ?? []).forEach((item) => list.push({ kind: "li", parts: [{ text: item.label, bold: true }, { text: `${exchange.labelSeparator ?? ": "}${item.text}` }] }));
+    (exchange.items ?? []).forEach((item) => list.push({ kind: "li", parts: [{ text: item.label, bold: true }, ...inlineParts(`${exchange.labelSeparator ?? ": "}${item.text}`)] }));
     if (exchange.outro) list.push({ kind: "p", parts: inlineParts(exchange.outro) });
-    if (exchange.question) list.push({ kind: "p", parts: [{ text: exchange.question, bold: true }] });
+    if (exchange.question) list.push({ kind: "p", parts: inlineParts(exchange.question).map((part) => ({ ...part, bold: true })) });
     // The image card counts as a few "words" so it appears as one piece mid-stream.
     return list.map((block) => ({ ...block, parts: block.parts.map((part) => ({ ...part, tokens: block.kind === "image" || block.kind === "table" ? ["", "", "", "", "", ""] : part.text.split(/(\s+)/).filter(Boolean) })) }));
   }, [exchange]);
@@ -639,8 +642,8 @@ function LessonPage({
       <h1>{learnDisplayTitle(lesson.title)}</h1>
       <div className="lesson-reading-body">
       {lesson.testingUnlocked && lesson.projectTask && <p className="caption">Testing access: this lesson is open for review. Project inspection still requires a completed app.</p>}
-      <p className="intro">{lesson.summary}</p>
-      {lesson.openingImage && <figure className="lesson-app-screenshot"><ZoomableImage src={lesson.openingImage.src} alt={lesson.openingImage.alt} /><figcaption>Replit home · Personal details replaced for this example.</figcaption></figure>}
+      <p className="intro"><LinkedText text={lesson.summary} /></p>
+      {lesson.openingImage && <figure className="lesson-app-screenshot"><ZoomableImage src={lesson.openingImage.src} alt={lesson.openingImage.alt} /><figcaption>{lesson.openingImage.caption ?? 'Replit home · Personal details replaced for this example.'}</figcaption></figure>}
       {lesson.introduction?.map((paragraph) => typeof paragraph === 'string'
         ? <p className="lesson-introduction-copy" key={paragraph}><LinkedText text={paragraph} /></p>
         : <div className="lesson-introduction-copy" key={paragraph.text}><p><LinkedText text={paragraph.text} /></p><ul>{paragraph.items.map((item) => <li key={item}><LinkedText text={item} /></li>)}</ul></div>)}
@@ -648,17 +651,17 @@ function LessonPage({
       {lesson.encouragement && (
         <aside className="lesson-encouragement">
           <Icons.Sparkles size={18} aria-hidden="true" />
-          <p>{lesson.encouragement}</p>
+          <p><LinkedText text={lesson.encouragement} /></p>
         </aside>
       )}
       {lesson.outcomes && (
         <section className="learning-outcomes">
           <p className="learning-outcomes-heading">By the end of this lesson, you will be able to:</p>
-          <ul>{lesson.outcomes.map((outcome) => <li key={outcome}><span>✓</span>{outcome}</li>)}</ul>
+          <ul>{lesson.outcomes.map((outcome) => <li key={outcome}><span>✓</span><LinkedText text={outcome} /></li>)}</ul>
         </section>
       )}
       {lesson.entryLink && <div className={`recipe-unlock-action ${entryOpened ? 'is-open' : ''}`}>
-        <p>{lesson.entryIntro ?? 'First, open a new conversation in Replit. Keep this lesson open so you can follow along.'}</p>
+        <p><LinkedText text={lesson.entryIntro ?? 'First, open a new conversation in Replit. Keep this lesson open so you can follow along.'} /></p>
         <a className="recipe-create-button" href={lesson.entryLink} target="_blank" rel="noopener noreferrer" onClick={() => {
           if (!entryOpened) { setEntryOpened(true); unlockStep(entryUnlock?.id); }
         }} onAuxClick={(event) => {
@@ -671,7 +674,7 @@ function LessonPage({
       {lesson.sections.map((section, sectionIndex) => (
         (!LEARN_DEV_MODE && !completed && ((firstLockedPrompt >= 0 && sectionIndex > firstLockedPrompt) || (holdingSection >= 0 && sectionIndex > holdingSection) || (!unlocked && sectionIndex > promptIndex) || (!frontendVisible && sectionIndex > checkpointIndex) || (hasFrontendCheck && sectionIndex > 5 && recipe.iteration !== 'complete'))) ? null : <section className={`foundation-section ${fadeClass(`section-${sectionIndex}`)} ${((recipeLesson || lesson.projectTask) && sectionIndex > promptIndex) || (hasCheckpoint && sectionIndex > checkpointIndex) || (lesson.promptGate && sectionIndex > 0) ? "lesson-unlocked" : ""}`} id={section.id ?? learnSegment(section.heading)} key={section.heading}>
           <h2>{section.heading}</h2>
-          <p>{section.body}</p>
+          <p><LinkedText text={section.body} /></p>
           {/* A file to attach in Replit with the prompt: zoomable preview plus a download button. */}
           {section.attachment && <figure className="lesson-attachment">
             <ZoomableImage src={section.attachment.src} alt={section.attachment.alt} lazy />
@@ -754,9 +757,9 @@ function LessonPage({
             <p>Let’s explore the building blocks this prompt describes.</p>
           </> : (() => {
             const swapped = !!section.approval?.after && approvalDone(sectionIndex) && holdingSection !== sectionIndex + 0.5;
-            return <p key={swapped ? 'after-approval' : 'after'} className={fadeClass(`after-${sectionIndex}-${swapped ? 'approval' : 'prompt'}`)}>{swapped ? section.approval!.after : section.afterPrompt}</p>;
+            return <p key={swapped ? 'after-approval' : 'after'} className={fadeClass(`after-${sectionIndex}-${swapped ? 'approval' : 'prompt'}`)}><LinkedText text={swapped ? section.approval!.after! : section.afterPrompt!} /></p>;
           })())}
-          {section.items && <ul className="lesson-points">{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
+          {section.items && <ul className="lesson-points">{section.items.map((item) => <li key={item}><LinkedText text={item} /></li>)}</ul>}
           {hasCheckpoint && sectionIndex === checkpointIndex && <div className="lesson-quiz" aria-label="Lesson checkpoint">
             <h3>Try these two ideas</h3>
             {frontendQuestions.map((question, index) => <div className="quiz-question" key={question.prompt}>
@@ -801,7 +804,7 @@ function LessonPage({
       {promptContinued && unlocked && frontendVisible && (LEARN_DEV_MODE || completed || !hasFrontendCheck || recipe.iteration === 'complete') && <div className={`${recipeLesson ? "lesson-unlocked" : ""} ${fadeClass("lesson-end")}`}>
       {lesson.replitExample && !recipeLesson && <section className="replit-example">
         <p className="eyebrow">IN REPLIT</p>
-        <p>{lesson.replitExample}</p>
+        <p><LinkedText text={lesson.replitExample} /></p>
       </section>}
       {lesson.practice && <section id="your-turn" className="lesson-practice foundation-section">
         <h2>Your turn</h2>
@@ -950,7 +953,7 @@ const pillarCategory = (id: CoursePillarId) => id === "discover" || id === "ai"
 type ResumeTarget = { lessonTitle: string; moduleTitle: string; done: number; total: number; onClick: () => void };
 
 // welcomeDismissed comes from the database (undefined = not loaded or unavailable, then the browser flag is used).
-function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismissed, welcomeReady = true, onWelcomeDismissed }: { onStart: (pillar: CoursePillar) => void; learnerName?: string; learnerKey?: string; resume?: ResumeTarget; welcomeDismissed?: boolean; welcomeReady?: boolean; onWelcomeDismissed?: () => void }) {
+function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismissed, welcomeReady = true, onWelcomeDismissed, persona = "default" }: { onStart: (pillar: CoursePillar) => void; learnerName?: string; learnerKey?: string; resume?: ResumeTarget; welcomeDismissed?: boolean; welcomeReady?: boolean; onWelcomeDismissed?: () => void; persona?: PersonaId }) {
   const welcomeDialog = useRef<HTMLDialogElement>(null);
   const greeted = useRef(false);
   const [hasProjects, setHasProjects] = useState(false);
@@ -995,7 +998,7 @@ function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismisse
         <p>We recommend the <strong className="welcome-course-emphasis">Replit 101 course</strong> to learn the fundamentals of working effectively with Replit and explore more of what you can do.</p>
         <button className="welcome-recommended-card" onClick={() => { welcomeDialog.current?.close(); onStart(coursePillars.find((pillar) => pillar.id === 'discover')!); }}>
           <span className="welcome-recommended-icon"><CoursePillarIcon id="discover" /></span>
-          <span className="welcome-recommended-copy"><small>Recommended for you</small><strong>Replit 101</strong></span>
+          <span className="welcome-recommended-copy"><small>{persona !== "default" ? `Recommended for you · ${personaLabel(persona)} track` : "Recommended for you"}</small><strong>Replit 101</strong></span>
           <Icons.ArrowUpRight size={22} aria-hidden="true" />
         </button>
         <p className="welcome-other-courses">You can also explore our other courses.</p>
@@ -1090,10 +1093,135 @@ function useLessonSession() {
   return { status, learnerName, learnerKey, retry: () => setAttempt((value) => value + 1) };
 }
 
-function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatOpen?: boolean }) {
+type EmailCompanyContext = {
+  emailDomain: string | null;
+  isWorkEmail: boolean;
+  suggestedCompanyName: string | null;
+  suggestedWebsite: string | null;
+};
+
+type ProfileUpdate = {
+  persona?: PersonaId;
+  companyName?: string;
+  companyWebsite?: string;
+};
+
+function LearnPage({
+  composer,
+  chatOpen = false,
+  persona = "default",
+  companyName = "",
+  companyWebsite = "",
+  emailContext,
+  onProfileUpdate,
+  hasServerPersona = false,
+  serverProfileConnected = false,
+  profileSettled = false,
+  onLearnerChange,
+}: {
+  composer?: ReactNode;
+  chatOpen?: boolean;
+  persona?: PersonaId;
+  companyName?: string;
+  companyWebsite?: string;
+  emailContext?: EmailCompanyContext;
+  onProfileUpdate?: (update: ProfileUpdate) => void;
+  hasServerPersona?: boolean;
+  serverProfileConnected?: boolean;
+  profileSettled?: boolean;
+  onLearnerChange?: (learnerKey: string | undefined) => void;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { status: access, learnerName, learnerKey, retry } = useLessonSession();
+  useEffect(() => { onLearnerChange?.(access === "signed-in" ? learnerKey : undefined); }, [access, learnerKey, onLearnerChange]);
+  const personaDialog = useRef<HTMLDialogElement>(null);
+  const personaPrompted = useRef(false);
+  const [personaStepDone, setPersonaStepDone] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<1 | 2 | 3>(1);
+  const [draftPersona, setDraftPersona] = useState<PersonaId>(persona);
+  const [draftCompanyName, setDraftCompanyName] = useState(companyName);
+  const [draftCompanyWebsite, setDraftCompanyWebsite] = useState(companyWebsite);
+  const companyDraftEdited = useRef(false);
+
+  useEffect(() => {
+    setDraftPersona(persona);
+  }, [persona]);
+
+  useEffect(() => {
+    if (companyDraftEdited.current) return;
+    if (companyName) {
+      setDraftCompanyName(companyName);
+      setDraftCompanyWebsite(companyWebsite);
+    } else if (emailContext?.isWorkEmail && emailContext.suggestedCompanyName) {
+      setDraftCompanyName(emailContext.suggestedCompanyName);
+      setDraftCompanyWebsite(emailContext.suggestedWebsite ?? "");
+    }
+  }, [companyName, companyWebsite, emailContext]);
+
+  const markOnboardingDismissed = () => {
+    if (learnerKey) {
+      try {
+        window.localStorage.setItem(`replit-learn-persona-picked:${learnerKey}`, "true");
+        window.localStorage.setItem(`replit-learn-welcome-seen:${learnerKey}`, "true");
+      } catch { /* Storage may be unavailable. */ }
+    }
+    setWelcomeDismissed(true);
+    fetch("/api/onboarding/welcome-dismissed", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+  };
+
+  const dismissPersonaPicker = () => {
+    markOnboardingDismissed();
+    personaDialog.current?.close();
+    setPersonaStepDone(true);
+  };
+
+  const finishOnboarding = (startFirstCourse: boolean) => {
+    onProfileUpdate?.({
+      persona: draftPersona,
+      companyName: draftCompanyName.trim(),
+      companyWebsite: draftCompanyWebsite.trim(),
+    });
+    markOnboardingDismissed();
+    personaDialog.current?.close();
+    setPersonaStepDone(true);
+    if (startFirstCourse) {
+      const discover = coursePillars.find((pillar) => pillar.id === "discover");
+      if (discover) startPillar(discover);
+    }
+  };
+  const demoCapstone = useMemo(
+    () => new URLSearchParams(location.search).get("demoCapstone") === "1",
+    [location.search],
+  );
+  useEffect(() => {
+    if (access !== "signed-in" || !learnerKey) {
+      personaPrompted.current = false;
+      setPersonaStepDone(false);
+      setOnboardingStep(1);
+      return;
+    }
+    if (!profileSettled || personaPrompted.current) return;
+    if (hasServerPersona || parsePersonaParam(location.search) || demoCapstone) {
+      personaPrompted.current = true;
+      setPersonaStepDone(true);
+      return;
+    }
+    if (!serverProfileConnected) {
+      let picked = false;
+      try { picked = window.localStorage.getItem(`replit-learn-persona-picked:${learnerKey}`) === "true"; } catch { /* Ignore storage errors. */ }
+      if (picked) {
+        personaPrompted.current = true;
+        setPersonaStepDone(true);
+        return;
+      }
+    }
+    if (personaDialog.current && !personaDialog.current.open) {
+      personaPrompted.current = true;
+      setOnboardingStep(1);
+      personaDialog.current.showModal();
+    }
+  }, [access, learnerKey, profileSettled, hasServerPersona, serverProfileConnected, location.search, demoCapstone]);
   const canBrowseLessons = LEARN_DEV_MODE || access === "signed-in";
   const [enteringCourse, setEnteringCourse] = useState<string | null>(null);
   const [entryRevealing, setEntryRevealing] = useState(false);
@@ -1178,9 +1306,17 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
   const lessonIndex = module && path[2]
     ? module.lessons.findIndex((lesson) => learnSegment(lesson.title) === path[2])
     : -1;
+  const resolveForTrack = (targetModule: CourseModule, targetLesson: LearnLesson) =>
+    resolveLesson(lessonId(targetModule, targetLesson), targetLesson, { persona, companyName, companyWebsite });
   const lesson = module && lessonIndex >= 0 ? module.lessons[lessonIndex] : undefined;
+  const resolvedLesson = module && lesson ? resolveForTrack(module, lesson) : undefined;
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
-  const sequence = courseModules.filter(isAvailableModule).flatMap((entry) => entry.lessons.map((item) => ({ module: entry, lesson: item, url: lessonUrl(entry, item) })));
+  const sequence = courseModules.filter(isAvailableModule).flatMap((entry) => entry.lessons.map((item) => ({
+    module: entry,
+    lesson: item,
+    resolved: resolveForTrack(entry, item),
+    url: lessonUrl(entry, item),
+  })));
   const [progressOwner, setProgressOwner] = useState<string | undefined>();
   useEffect(() => {
     setCompletedLessons([]);
@@ -1254,8 +1390,11 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
     if (!learnerKey || progressOwner !== learnerKey) return;
     try { localStorage.setItem(`replit-101-progress:v2:${learnerKey}`, JSON.stringify(completedLessons)); } catch { /* In-memory progress still works. */ }
   }, [completedLessons, learnerKey, progressOwner]);
+  const CAPSTONE_REVIEW_URL = "/learn/your-capstone/review";
+  const capstoneReviewDemoUnlocked = demoCapstone || learnerKey === "54895988" || learnerKey === "RaoufChebri1";
   const isLocked = (url: string) => {
     if (LEARN_DEV_MODE) return false;
+    if (capstoneReviewDemoUnlocked && url === CAPSTONE_REVIEW_URL) return false;
     if (url && !availableLessonUrls.has(url)) return true;
     const index = sequence.findIndex((entry) => entry.url === url);
     return index > 0 && sequence.slice(0, index).some((entry) => !completedLessons.includes(entry.url));
@@ -1264,7 +1403,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
   const completedInSequence = sequence.filter((entry) => completedLessons.includes(entry.url)).length;
   const nextUnfinished = sequence.find((entry) => !completedLessons.includes(entry.url));
   const resumeTarget: ResumeTarget | undefined = progressOwner === learnerKey && (completedInSequence > 0 || courseStarted) && nextUnfinished ? {
-    lessonTitle: nextUnfinished.lesson.navigationTitle ?? learnDisplayTitle(nextUnfinished.lesson.title),
+    lessonTitle: nextUnfinished.resolved.navigationTitle ?? learnDisplayTitle(nextUnfinished.resolved.title),
     moduleTitle: nextUnfinished.module.title,
     done: completedInSequence,
     total: sequence.length,
@@ -1275,11 +1414,13 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
   const currentLocked = isLocked(currentUrl);
   // Last page seen: recorded whenever a learner opens a page they're allowed to see.
   useEffect(() => {
+    const isDemoOnlyCapstoneVisit = capstoneReviewDemoUnlocked && currentUrl === CAPSTONE_REVIEW_URL && sequenceIndex > 0 && sequence.slice(0, sequenceIndex).some((entry) => !completedLessons.includes(entry.url));
+    if (isDemoOnlyCapstoneVisit) return;
     if (currentUrl && !currentLocked && availableLessonUrls.has(currentUrl)) setSeenLessons((current) => current.includes(currentUrl) ? current : [...current, currentUrl]);
     if (!serverProgress || !currentUrl || currentLocked || !availableLessonUrls.has(currentUrl)) return;
     setCourseStarted(true);
     fetch('/api/progress/seen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lesson: currentUrl }) }).catch(() => undefined);
-  }, [serverProgress, currentUrl, currentLocked]);
+  }, [serverProgress, currentUrl, currentLocked, capstoneReviewDemoUnlocked, sequenceIndex, completedLessons]);
   useEffect(() => {
     // Wait for the database's progress before redirecting away from a lesson that only looks locked.
     if (access === "signed-in" && progressOwner === learnerKey && progressSettled && currentLocked) {
@@ -1392,6 +1533,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
                             onClick={() => navigate(`/learn/${learnSegment(targetModule.title)}`)}
                           ><span>Module overview</span></button>}
                           {(isAvailableModule(targetModule) ? targetModule.lessons : []).map((targetLesson, chapterIndex) => {
+                            const resolvedTarget = resolveForTrack(targetModule, targetLesson);
                             const lessonActive = moduleCurrent && lessonIndex === chapterIndex;
                             const locked = isLocked(lessonUrl(targetModule, targetLesson));
                             const lessonComplete = completedLessons.includes(lessonUrl(targetModule, targetLesson));
@@ -1404,7 +1546,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
                                 onClick={() => navigate(lessonUrl(targetModule, targetLesson))}
                                 key={targetLesson.title}
                               >
-                                <span>{targetLesson.navigationTitle ?? learnDisplayTitle(targetLesson.title)}</span>
+                                <span>{resolvedTarget.navigationTitle ?? learnDisplayTitle(resolvedTarget.title)}</span>
                                 {locked ? <Icons.LockKeyhole size={16} aria-label="Locked" /> : lessonComplete ? <span className="lesson-nav-state is-complete" role="img" aria-label="Completed"><Icons.Check size={12} strokeWidth={2.5} aria-hidden="true" /></span> : seenLessons.includes(lessonUrl(targetModule, targetLesson)) ? <span className="lesson-nav-state is-progress" role="img" aria-label="In progress"><Icons.Check size={12} strokeWidth={2.5} aria-hidden="true" /></span> : <span className="lesson-nav-state is-unseen" aria-hidden="true" />}
                               </button>
                             );
@@ -1423,36 +1565,36 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
       <div className="learn-main-column">
         {LEARN_DEV_MODE && <p role="status" className="caption">Development mode: all courses and lessons are open. Account actions still require sign-in.</p>}
         {composer}
-        {lesson && module && canBrowseLessons && !currentLocked ? (
+        {resolvedLesson && module && canBrowseLessons && !currentLocked ? (
           <LessonPage
-            key={currentUrl}
+            key={`${currentUrl}:${persona}:${companyName}:${companyWebsite}`}
             completed={completedLessons.includes(currentUrl)}
-            unlocks={module && lesson ? lessonUnlocks(module, lesson) : []}
+            unlocks={module && resolvedLesson ? lessonUnlocks(module, resolvedLesson) : []}
             doneUnlocks={unlockedSteps}
             onUnlock={recordUnlock}
             onComplete={sequenceIndex >= 0 || module.pillar === 'discover' ? () => recordCompletion(currentUrl) : undefined}
             chatOpen={chatOpen}
-            lesson={lesson}
+            lesson={resolvedLesson}
             chapter={lessonIndex}
             nextLesson={sequenceIndex >= 0 && sequence[sequenceIndex + 1] && availableLessonUrls.has(sequence[sequenceIndex + 1].url) ? {
-              title: sequence[sequenceIndex + 1].lesson.title,
+              title: learnDisplayTitle(sequence[sequenceIndex + 1].resolved.title),
               onClick: () => navigate(sequence[sequenceIndex + 1].url),
             } : nextLesson && availableLessonUrls.has(lessonUrl(module, nextLesson)) ? {
-              title: nextLesson.title,
+              title: learnDisplayTitle(resolveForTrack(module, nextLesson).title),
               onClick: () => navigate(lessonUrl(module, nextLesson)),
-            } : lesson.title === 'You’ve discovered Replit' && LEARN_DEV_MODE ? {
+            } : resolvedLesson.title === 'You’ve discovered Replit' && LEARN_DEV_MODE ? {
               title: 'Your workspace',
               onClick: () => navigate('/learn/your-workspace/what-is-a-workspace'),
-            } : lesson.title === 'Manage integrations' && LEARN_DEV_MODE ? {
+            } : resolvedLesson.title === 'Manage integrations' && LEARN_DEV_MODE ? {
               title: 'The prompt box',
               onClick: () => navigate('/learn/the-prompt-box/get-to-know-the-prompt-box'),
-            } : lesson.title === 'Tools and integrations' && LEARN_DEV_MODE ? {
+            } : resolvedLesson.title === 'Tools and integrations' && LEARN_DEV_MODE ? {
               title: 'Chats and projects',
               onClick: () => navigate('/learn/chats-and-projects/what-is-a-chat'),
-            } : lesson.title === 'From chat to project' && LEARN_DEV_MODE ? {
+            } : resolvedLesson.title === 'From chat to project' && LEARN_DEV_MODE ? {
               title: 'Build and Design',
               onClick: () => navigate('/learn/build-and-design/explore-your-project'),
-            } : lesson.module === 'Build and Design' && lesson.title === 'What is an artifact?' && LEARN_DEV_MODE ? {
+            } : resolvedLesson.module === 'Build and Design' && resolvedLesson.title === 'What is an artifact?' && LEARN_DEV_MODE ? {
               title: 'Your capstone',
               onClick: () => navigate('/learn/your-capstone/build-a-picnic-sign-up-app'),
             } : undefined}
@@ -1470,8 +1612,9 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
           <article className="lesson-content learn-content-stage" aria-busy="true" aria-label="Loading lesson" />
         ) : (
           <WelcomePage onStart={startPillar} learnerName={access === 'signed-in' ? learnerName : undefined} learnerKey={access === 'signed-in' ? learnerKey : undefined} resume={access === 'signed-in' ? resumeTarget : undefined}
+            persona={persona}
             welcomeDismissed={serverProgress ? welcomeDismissed : undefined}
-            welcomeReady={progressSettled}
+            welcomeReady={progressSettled && personaStepDone}
             onWelcomeDismissed={() => {
               if (!serverProgress || welcomeDismissed) return;
               setWelcomeDismissed(true);
@@ -1485,11 +1628,136 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
           <h2 id="learn-sign-in-title">Your next idea starts here.</h2>
           <p id="learn-sign-in-description">Sign in to explore, try something new, and build along with each lesson.</p>
           {access === "checking" ? <p role="status">Checking your sign-in…</p> : access === "error" ? <><p>Your sign-in could not be checked.</p><button onClick={retry}>Try again</button></> : <>
-            <a className="signin-primary" href="/api/auth/login?returnTo=%2F">Continue with Replit <Icons.ArrowRight size={18} /></a>
+            <a className="signin-primary" href={`/api/auth/login?returnTo=${encodeURIComponent(pendingCourse || "/")}`}>Continue with Replit <Icons.ArrowRight size={18} /></a>
             <p className="signin-create">New to Replit? <a href="https://replit.com/signup" target="_blank" rel="noopener noreferrer">Create a free account</a>, then come back and continue.</p>
             <button className="signin-browse" onClick={dismissSignIn}>Explore courses first</button>
             <small className="signin-note">Browse freely. Sign in when you’re ready to start a lesson.</small>
           </>}
+        </dialog>
+        <dialog className="learn-sign-in-modal learn-onboarding-modal" ref={personaDialog} onCancel={dismissPersonaPicker} aria-labelledby="learn-onboarding-title">
+          <button className="modal-close" aria-label="Close onboarding" onClick={dismissPersonaPicker}><Icons.X size={20} /></button>
+          <div className="onboarding-progress" aria-label={`Step ${onboardingStep} of 3`}>
+            <div className="onboarding-dots" aria-hidden="true">
+              {([1, 2, 3] as const).map((step) => (
+                <span key={step} className={`onboarding-dot ${onboardingStep === step ? "is-active" : onboardingStep > step ? "is-done" : ""}`} />
+              ))}
+            </div>
+            <span className="onboarding-step-label">Step {onboardingStep} of 3</span>
+          </div>
+
+          <div className="onboarding-carousel-viewport">
+            <div className="onboarding-carousel-track" style={{ transform: `translateX(-${(onboardingStep - 1) * 100}%)` }}>
+              {/* Step 1: Pick your track */}
+              <section className={`onboarding-slide ${onboardingStep === 1 ? "is-active" : ""}`} aria-hidden={onboardingStep !== 1}>
+                <h2 id={onboardingStep === 1 ? "learn-onboarding-title" : undefined}>Which track fits your role?</h2>
+                <p className="onboarding-subtitle">Pick a track to tailor examples to your work. You can switch anytime.</p>
+                <div className="learn-persona-grid" role="group" aria-label="Learning track options">
+                  {PERSONA_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      tabIndex={onboardingStep === 1 ? 0 : -1}
+                      className={`learn-persona-option ${draftPersona === option.id ? "selected" : ""}`}
+                      onClick={() => { setDraftPersona(option.id); setOnboardingStep(2); }}
+                      aria-pressed={draftPersona === option.id}
+                    >
+                      <strong>{option.label}</strong>
+                      <small>{option.description}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="onboarding-footer onboarding-footer-end">
+                  <button type="button" tabIndex={onboardingStep === 1 ? 0 : -1} className="learn-persona-submit" onClick={() => setOnboardingStep(2)}>
+                    Continue <Icons.ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+
+              {/* Step 2: Your company */}
+              <section className={`onboarding-slide ${onboardingStep === 2 ? "is-active" : ""}`} aria-hidden={onboardingStep !== 2}>
+                {emailContext?.isWorkEmail && emailContext.suggestedCompanyName ? (
+                  <>
+                    <h2 id={onboardingStep === 2 ? "learn-onboarding-title" : undefined}>Tailor your examples for {emailContext.suggestedCompanyName}?</h2>
+                    <p className="onboarding-subtitle">Detected from your <strong>{emailContext.emailDomain}</strong> email. Edit below or use our sample company.</p>
+                  </>
+                ) : (
+                  <>
+                    <h2 id={onboardingStep === 2 ? "learn-onboarding-title" : undefined}>Personalize with your company?</h2>
+                    <p className="onboarding-subtitle">Optional: enter your company, or skip to practice with fictional Kestrel Facilities.</p>
+                  </>
+                )}
+                <div className="onboarding-company-fields">
+                  <label>
+                    <span>Company name</span>
+                    <input
+                      type="text"
+                      tabIndex={onboardingStep === 2 ? 0 : -1}
+                      value={draftCompanyName}
+                      onChange={(event) => { companyDraftEdited.current = true; setDraftCompanyName(event.target.value); }}
+                      placeholder="Kestrel Facilities"
+                      maxLength={80}
+                    />
+                  </label>
+                  <label>
+                    <span>Company website</span>
+                    <input
+                      type="text"
+                      tabIndex={onboardingStep === 2 ? 0 : -1}
+                      value={draftCompanyWebsite}
+                      onChange={(event) => { companyDraftEdited.current = true; setDraftCompanyWebsite(event.target.value); }}
+                      placeholder="https://kestrel.example"
+                      maxLength={160}
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  tabIndex={onboardingStep === 2 ? 0 : -1}
+                  className="learn-persona-kestrel-btn"
+                  onClick={() => {
+                    companyDraftEdited.current = true;
+                    setDraftCompanyName("");
+                    setDraftCompanyWebsite("");
+                    setOnboardingStep(3);
+                  }}
+                >
+                  {emailContext?.isWorkEmail ? "Use fictional Kestrel Facilities instead" : "Skip and use Kestrel Facilities"}
+                </button>
+                <div className="onboarding-footer">
+                  <button type="button" tabIndex={onboardingStep === 2 ? 0 : -1} className="onboarding-back-btn" onClick={() => setOnboardingStep(1)}>
+                    <Icons.ArrowLeft size={15} aria-hidden="true" /> Back
+                  </button>
+                  <button type="button" tabIndex={onboardingStep === 2 ? 0 : -1} className="learn-persona-submit" onClick={() => setOnboardingStep(3)}>
+                    Continue <Icons.ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+
+              {/* Step 3: Start your track */}
+              <section className={`onboarding-slide ${onboardingStep === 3 ? "is-active" : ""}`} aria-hidden={onboardingStep !== 3}>
+                <div className="onboarding-summary-pill">
+                  <Icons.Compass size={14} aria-hidden="true" />
+                  <span>{personaLabel(draftPersona)} Track · {draftCompanyName.trim() || "Kestrel Facilities"}</span>
+                </div>
+                <h2 id={onboardingStep === 3 ? "learn-onboarding-title" : undefined}>{learnerName ? `You’re all set, ${learnerName}.` : "You’re all set."}</h2>
+                <p className="onboarding-subtitle">Start with Replit 101 to try your first prompts and build step by step with your personalized examples.</p>
+                <div className="onboarding-start-actions">
+                  <button type="button" tabIndex={onboardingStep === 3 ? 0 : -1} className="onboarding-primary-cta" onClick={() => finishOnboarding(true)}>
+                    <span>Start Replit 101</span>
+                    <Icons.ArrowRight size={18} aria-hidden="true" />
+                  </button>
+                  <button type="button" tabIndex={onboardingStep === 3 ? 0 : -1} className="onboarding-secondary-cta" onClick={() => finishOnboarding(false)}>
+                    Browse all courses
+                  </button>
+                </div>
+                <div className="onboarding-footer">
+                  <button type="button" tabIndex={onboardingStep === 3 ? 0 : -1} className="onboarding-back-btn" onClick={() => setOnboardingStep(2)}>
+                    <Icons.ArrowLeft size={15} aria-hidden="true" /> Back
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
         </dialog>
       </div>
       {enteringCourse && <div className={`course-entry-transition ${entryRevealing ? 'is-revealing' : ''}`} role="status" aria-live="polite"><span className="course-entry-wave" aria-hidden="true" /><Icons.Sparkles size={30} aria-hidden="true" /><p>Let’s explore</p><strong>{enteringCourse}</strong></div>}
@@ -1571,16 +1839,30 @@ function AskConversationView({
 function LearnSettingsDock({
   theme,
   palette,
+  persona,
+  companyName,
+  companyWebsite,
   onThemeChange,
   onPaletteChange,
+  onProfileUpdate,
 }: {
   theme: Theme;
   palette: Palette;
+  persona: PersonaId;
+  companyName: string;
+  companyWebsite: string;
   onThemeChange: (theme: Theme) => void;
   onPaletteChange: (palette: Palette) => void;
+  onProfileUpdate: (update: ProfileUpdate) => void;
 }) {
-  // Only one popover at a time: the theme picker or the account menu.
-  const [menu, setMenu] = useState<'theme' | 'account' | null>(null);
+  // Only one popover at a time: the track switcher, the theme picker, or the account menu.
+  const [menu, setMenu] = useState<'track' | 'theme' | 'account' | null>(null);
+  const [dockCompanyName, setDockCompanyName] = useState(companyName);
+  const [dockCompanyWebsite, setDockCompanyWebsite] = useState(companyWebsite);
+  useEffect(() => {
+    setDockCompanyName(companyName);
+    setDockCompanyWebsite(companyWebsite);
+  }, [companyName, companyWebsite, menu]);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [avatar, setAvatar] = useState<string | undefined>();
   const [username, setUsername] = useState("");
@@ -1636,7 +1918,7 @@ function LearnSettingsDock({
       if (!response.ok) throw new Error('Sign-out failed');
       try {
         Object.keys(window.localStorage)
-          .filter((key) => key.startsWith('replit-learn-welcome-seen:'))
+          .filter((key) => key.startsWith('replit-learn-welcome-seen:') || key.startsWith('replit-learn-persona-picked:'))
           .forEach((key) => window.localStorage.removeItem(key));
       } catch { /* Signing out remains available when browser storage is blocked. */ }
       window.location.assign('/');
@@ -1649,6 +1931,69 @@ function LearnSettingsDock({
   const isDark = theme === "dark";
   return (
     <aside className="learn-settings-dock" ref={dock} aria-label="Learn account and settings">
+      {menu === "track" && (
+        <section className="learn-settings-panel learn-track-panel" id="learn-track-panel" role="dialog" aria-label="Learning track">
+          <div className="learn-settings-section">
+            <span>Learning track</span>
+            <div className="learn-settings-palette-list" role="group" aria-label="Learning track">
+              {PERSONA_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={persona === option.id ? "selected" : ""}
+                  onClick={() => { onProfileUpdate({ persona: option.id }); setMenu(null); }}
+                  aria-pressed={persona === option.id}
+                >
+                  <span><strong>{option.label}</strong><small>{option.description}</small></span>
+                  {persona === option.id && <Icons.Check size={15} />}
+                </button>
+              ))}
+            </div>
+          </div>
+          <form
+            className="learn-settings-section learn-dock-company-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onProfileUpdate({ companyName: dockCompanyName.trim(), companyWebsite: dockCompanyWebsite.trim() });
+              setMenu(null);
+            }}
+          >
+            <span>Company examples</span>
+            <input
+              type="text"
+              value={dockCompanyName}
+              onChange={(event) => setDockCompanyName(event.target.value)}
+              placeholder="Kestrel Facilities (default)"
+              aria-label="Company name"
+              maxLength={80}
+            />
+            <input
+              type="text"
+              value={dockCompanyWebsite}
+              onChange={(event) => setDockCompanyWebsite(event.target.value)}
+              placeholder="https://kestrel.example"
+              aria-label="Company website"
+              maxLength={160}
+            />
+            <div className="learn-dock-company-actions">
+              <button type="submit" className="learn-dock-company-save">Save</button>
+              <button
+                type="button"
+                className="learn-dock-company-reset"
+                onClick={() => {
+                  setDockCompanyName("");
+                  setDockCompanyWebsite("");
+                  onProfileUpdate({ companyName: "", companyWebsite: "" });
+                  setMenu(null);
+                }}
+              >
+                Use Kestrel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       {menu === "theme" && (
         <section className="learn-settings-panel learn-theme-panel" id="learn-theme-panel" role="dialog" aria-label="Color theme">
           <div className="learn-settings-section">
@@ -1682,6 +2027,20 @@ function LearnSettingsDock({
       )}
 
       <div className="learn-settings-dock-row">
+        <button
+          className={`learn-dock-track ${persona !== "default" || companyName ? "is-custom" : ""}`}
+          type="button"
+          onClick={() => setMenu((current) => current === "track" ? null : "track")}
+          aria-label={`Track: ${personaLabel(persona)}${companyName ? `, ${companyName}` : ""}`}
+          title="Switch learning track and company"
+          aria-haspopup="dialog"
+          aria-controls="learn-track-panel"
+          aria-expanded={menu === "track"}
+        >
+          <Icons.Compass size={15} aria-hidden="true" />
+          <span className="learn-dock-track-label">{personaLabel(persona)}{companyName ? ` · ${companyName}` : ""}</span>
+          <Icons.ChevronDown size={14} aria-hidden="true" />
+        </button>
         <button className="learn-dock-icon" type="button" onClick={() => setMenu((current) => current === "theme" ? null : "theme")} aria-label="Color theme" title="Color theme" aria-haspopup="dialog" aria-controls="learn-theme-panel" aria-expanded={menu === "theme"}>
           <Icons.Palette size={18} aria-hidden="true" />
         </button>
@@ -1701,6 +2060,166 @@ function LearnSettingsDock({
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryPersona = parsePersonaParam(location.search);
+  const [localPersona, setLocalPersona] = useState<PersonaId | undefined>(() => {
+    try {
+      const saved = window.localStorage.getItem("replit-learn-persona");
+      return isPersonaId(saved) ? saved : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  useEffect(() => {
+    if (!queryPersona) return;
+    setLocalPersona(queryPersona);
+    try { window.localStorage.setItem("replit-learn-persona", queryPersona); } catch { /* Storage may be unavailable. */ }
+  }, [queryPersona]);
+  const [localCompanyName, setLocalCompanyName] = useState<string>(() => {
+    try { return window.localStorage.getItem("replit-learn-company-name") ?? ""; } catch { return ""; }
+  });
+  const [localCompanyWebsite, setLocalCompanyWebsite] = useState<string>(() => {
+    try { return window.localStorage.getItem("replit-learn-company-website") ?? ""; } catch { return ""; }
+  });
+  const [serverPersona, setServerPersona] = useState<PersonaId | undefined>(undefined);
+  const [serverProfileConnected, setServerProfileConnected] = useState(false);
+  const [serverCompanyName, setServerCompanyName] = useState<string | null | undefined>(undefined);
+  const [serverCompanyWebsite, setServerCompanyWebsite] = useState<string | null | undefined>(undefined);
+  const [emailContext, setEmailContext] = useState<EmailCompanyContext | undefined>(undefined);
+  const [profileSettled, setProfileSettled] = useState(false);
+  const [learnerKey, setLearnerKey] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!learnerKey) {
+      setServerPersona(undefined);
+      setServerProfileConnected(false);
+      setServerCompanyName(undefined);
+      setServerCompanyWebsite(undefined);
+      setEmailContext(undefined);
+      setProfileSettled(false);
+      return;
+    }
+    let active = true;
+    setProfileSettled(false);
+    setServerProfileConnected(false);
+    fetch("/api/profile", { credentials: "same-origin", headers: { accept: "application/json" } })
+      .then((response) => response.ok ? response.json() as Promise<{
+        persona?: unknown;
+        companyName?: string | null;
+        companyWebsite?: string | null;
+        emailDomain?: string | null;
+        isWorkEmail?: boolean;
+        suggestedCompanyName?: string | null;
+        suggestedWebsite?: string | null;
+        storage?: string;
+      }> : null)
+      .then((data) => {
+        if (!active) return;
+        const resolvedServerPersona = isPersonaId(data?.persona) ? data.persona : undefined;
+        setServerPersona(resolvedServerPersona);
+        if (data?.storage === "neon") {
+          setServerProfileConnected(true);
+          setServerCompanyName(data.companyName ?? "");
+          setServerCompanyWebsite(data.companyWebsite ?? "");
+          if (!resolvedServerPersona) {
+            setLocalPersona(undefined);
+            try {
+              window.localStorage.removeItem("replit-learn-persona");
+              window.localStorage.removeItem(`replit-learn-persona-picked:${learnerKey}`);
+            } catch { /* Ignore storage errors. */ }
+          }
+        } else {
+          setServerProfileConnected(false);
+          setServerCompanyName(undefined);
+          setServerCompanyWebsite(undefined);
+        }
+        const ctx: EmailCompanyContext | undefined = data ? {
+          emailDomain: data.emailDomain ?? null,
+          isWorkEmail: data.isWorkEmail === true,
+          suggestedCompanyName: data.suggestedCompanyName ?? null,
+          suggestedWebsite: data.suggestedWebsite ?? null,
+        } : undefined;
+        setEmailContext(ctx);
+        if (ctx?.isWorkEmail && ctx.emailDomain && !data?.companyName) {
+          fetch(`/api/profile/company-lookup?domain=${encodeURIComponent(ctx.emailDomain)}`, {
+            credentials: "same-origin",
+            headers: { accept: "application/json" },
+          })
+            .then((res) => res.ok ? res.json() as Promise<{ companyName?: string; website?: string }> : null)
+            .then((lookup) => {
+              if (!active || !lookup?.companyName) return;
+              setEmailContext((current) => current ? {
+                ...current,
+                suggestedCompanyName: lookup.companyName ?? current.suggestedCompanyName,
+                suggestedWebsite: lookup.website ?? current.suggestedWebsite,
+              } : current);
+            })
+            .catch(() => undefined);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setServerPersona(undefined);
+          setServerCompanyName(undefined);
+          setServerCompanyWebsite(undefined);
+        }
+      })
+      .finally(() => { if (active) setProfileSettled(true); });
+    return () => { active = false; };
+  }, [learnerKey]);
+
+  const persona: PersonaId = queryPersona ?? serverPersona ?? localPersona ?? "default";
+  const companyName = serverCompanyName !== undefined ? (serverCompanyName ?? "") : localCompanyName;
+  const companyWebsite = serverCompanyWebsite !== undefined ? (serverCompanyWebsite ?? "") : localCompanyWebsite;
+
+  const handleProfileUpdate = (update: ProfileUpdate) => {
+    const payload: Record<string, string | null> = {};
+    if (update.persona !== undefined) {
+      setLocalPersona(update.persona);
+      payload.persona = update.persona;
+      try {
+        window.localStorage.setItem("replit-learn-persona", update.persona);
+        if (learnerKey) window.localStorage.setItem(`replit-learn-persona-picked:${learnerKey}`, "true");
+      } catch { /* Keep in-memory track selection if storage is blocked. */ }
+      if (learnerKey) setServerPersona(update.persona);
+      if (queryPersona !== undefined) {
+        const params = new URLSearchParams(location.search);
+        if (update.persona === "default") params.delete("persona");
+        else params.set("persona", update.persona);
+        const search = params.toString();
+        navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true });
+      }
+    }
+    if (update.companyName !== undefined) {
+      const cleaned = update.companyName.trim();
+      setLocalCompanyName(cleaned);
+      payload.companyName = cleaned || null;
+      try {
+        if (cleaned) window.localStorage.setItem("replit-learn-company-name", cleaned);
+        else window.localStorage.removeItem("replit-learn-company-name");
+      } catch { /* Ignore storage errors. */ }
+      if (learnerKey) setServerCompanyName(cleaned);
+    }
+    if (update.companyWebsite !== undefined) {
+      const cleaned = update.companyWebsite.trim();
+      setLocalCompanyWebsite(cleaned);
+      payload.companyWebsite = cleaned || null;
+      try {
+        if (cleaned) window.localStorage.setItem("replit-learn-company-website", cleaned);
+        else window.localStorage.removeItem("replit-learn-company-website");
+      } catch { /* Ignore storage errors. */ }
+      if (learnerKey) setServerCompanyWebsite(cleaned);
+    }
+    if (learnerKey && Object.keys(payload).length > 0) {
+      fetch("/api/profile", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => undefined);
+    }
+  };
+
   const [chatHighlighted, setChatHighlighted] = useState(false);
   useEffect(() => {
     let startY = window.scrollY;
@@ -1890,7 +2409,16 @@ function App() {
       setAskTurns((current) => current.some((turn) => turn.recipeBuild) ? current : [...current, { id: "recipe-build", question: RECIPE_PROMPT, answer: "", error: "", loading: false, sources: [], recipeBuild: true }]);
     }}>
     <div className="app-shell">
-      <LearnSettingsDock theme={theme} palette={palette} onThemeChange={setTheme} onPaletteChange={setPalette} />
+      <LearnSettingsDock
+        theme={theme}
+        palette={palette}
+        persona={persona}
+        companyName={companyName}
+        companyWebsite={companyWebsite}
+        onThemeChange={setTheme}
+        onPaletteChange={setPalette}
+        onProfileUpdate={handleProfileUpdate}
+      />
       <div className="page-stage standalone-learn-stage">
         {showLessonChat && askViewMode === "focus" ? (
           <section className="learn-ask-focus">
@@ -1912,7 +2440,18 @@ function App() {
           </section>
         ) : (
           <div className={showLessonChat ? "learn-with-ask" : ""}>
-            <LearnPage chatOpen={showLessonChat} />
+            <LearnPage
+              chatOpen={showLessonChat}
+              persona={persona}
+              companyName={companyName}
+              companyWebsite={companyWebsite}
+              emailContext={emailContext}
+              onProfileUpdate={handleProfileUpdate}
+              hasServerPersona={serverPersona !== undefined}
+              serverProfileConnected={serverProfileConnected}
+              profileSettled={profileSettled}
+              onLearnerChange={setLearnerKey}
+            />
             {showLessonChat && (
               <aside className={`ask-chat-blade standalone-ask-blade ${chatHighlighted ? "chat-rainbow-highlight" : ""}`} tabIndex={-1} aria-label="Lesson chat">
                 <AskConversationView turns={askTurns} mode={askViewMode} onModeChange={setAskViewMode} onBack={closeLessonChat} />
@@ -1948,6 +2487,31 @@ if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTimin
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 }
+
+// Testing helper: ?resetOnboarding=1 clears local persona, company, welcome, and progress/unlock/quiz flags and removes the param from the URL.
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("resetOnboarding") !== "1") return;
+  try {
+    window.localStorage.removeItem("replit-learn-persona");
+    window.localStorage.removeItem("replit-learn-company-name");
+    window.localStorage.removeItem("replit-learn-company-website");
+    Object.keys(window.localStorage)
+      .filter((key) =>
+        key.startsWith("replit-learn-persona-picked:")
+        || key.startsWith("replit-learn-welcome-seen:")
+        || key.startsWith("replit-101-progress:")
+        || key.startsWith("replit-learn-progress:")
+        || key.startsWith("replit-learn-unlock")
+        || key.startsWith("replit-learn-quiz")
+      )
+      .forEach((key) => window.localStorage.removeItem(key));
+  } catch { /* Continue if browser storage is blocked. */ }
+  params.delete("resetOnboarding");
+  const nextSearch = params.toString();
+  const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+  window.history.replaceState(window.history.state, "", nextUrl);
+})();
 
 type LearnRoot = ReturnType<typeof createRoot>;
 const browserWindow = window as typeof window & { __replitLearnRoot?: LearnRoot };

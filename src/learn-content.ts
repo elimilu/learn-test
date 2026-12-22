@@ -82,7 +82,7 @@ export type LearnLesson = {
   duration: string;
   video: string;
   summary: string;
-  openingImage?: { src: string; alt: string };
+  openingImage?: { src: string; alt: string; caption?: string; source?: string };
   entryLink?: string;
   // A project review lesson (Agent checks the learner's app before they move on).
   review?: 'replit-101';

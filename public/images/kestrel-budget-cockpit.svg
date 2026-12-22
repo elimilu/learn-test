@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-labelledby="title desc">
+  <title id="title">Kestrel Facilities: Budget vs Actuals Cockpit</title>
+  <desc id="desc">Executive finance dashboard mockup for Kestrel Facilities showing New York (USD), London (GBP), and Zurich (CHF) hub variance cards, USD | GBP | CHF currency toggle, overspend alert queue, and Day-2 sign-off tracker.</desc>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1D3557" flood-opacity="0.08"/>
+    </filter>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D3557"/>
+      <stop offset="100%" stop-color="#274775"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" rx="20" fill="#FAF7F2"/>
+  <rect x="0" y="0" width="1200" height="84" rx="20" fill="url(#headerGrad)"/>
+  <rect x="0" y="64" width="1200" height="20" fill="url(#headerGrad)"/>
+  <rect x="36" y="22" width="40" height="40" rx="10" fill="#E9C46A"/>
+  <path d="M48 50 L56 32 L64 50 M51 44 L61 44" stroke="#1D3557" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="90" y="40" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="700" fill="#FAF7F2">Kestrel Facilities</text>
+  <text x="90" y="60" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#CBD5E1">Budget vs Actuals Cockpit · Monthly Close</text>
+  <rect x="612" y="24" width="160" height="36" rx="18" fill="#FAF7F2" fill-opacity="0.14"/>
+  <rect x="616" y="28" width="50" height="28" rx="14" fill="#FAF7F2"/>
+  <text x="641" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#1D3557">USD</text>
+  <text x="692" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">GBP</text>
+  <text x="742" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">CHF</text>
+  <rect x="786" y="24" width="176" height="36" rx="18" fill="#FAF7F2" fill-opacity="0.14"/>
+  <circle cx="806" cy="42" r="5" fill="#E9C46A"/>
+  <text x="820" y="47" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#FAF7F2">Day-2 Close Active</text>
+  <rect x="976" y="24" width="188" height="36" rx="18" fill="#E9C46A"/>
+  <text x="1070" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#1D3557">2 of 3 Hubs Approved</text>
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="108" width="268" height="96" rx="14" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="58" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#64748B" letter-spacing="0.06em">TOTAL BUDGET (USD)</text>
+    <text x="58" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="700" fill="#1D3557">$1,840,000</text>
+    <text x="58" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Across 3 finance hubs</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="322" y="108" width="268" height="96" rx="14" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="344" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#64748B" letter-spacing="0.06em">ACTUAL SPEND (USD)</text>
+    <text x="344" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="700" fill="#1D3557">$1,908,000</text>
+    <text x="344" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Normalized at Day-1 FX rate</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="608" y="108" width="268" height="96" rx="14" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="630" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#64748B" letter-spacing="0.06em">NET VARIANCE</text>
+    <text x="630" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="700" fill="#B91C1C">+$68,000</text>
+    <rect x="780" y="150" width="76" height="24" rx="12" fill="#FEE2E2"/>
+    <text x="818" y="166" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#B91C1C">+3.7%</text>
+    <text x="630" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Threshold: ±10% or $10k</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="894" y="108" width="270" height="96" rx="14" fill="#1D3557"/>
+    <text x="916" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E9C46A" letter-spacing="0.06em">DAY-2 SIGN-OFF</text>
+    <text x="916" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="700" fill="#FAF7F2">67% Ready</text>
+    <text x="916" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#CBD5E1">1 New York note pending</text>
+  </g>
+  <text x="36" y="238" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" fill="#1D3557" letter-spacing="0.05em">HUB VARIANCE CARDS (LOCAL CURRENCY)</text>
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="254" width="362" height="218" rx="16" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+    <rect x="36" y="254" width="362" height="6" rx="3" fill="#DC2626"/>
+    <text x="60" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700" fill="#1D3557">New York Hub</text>
+    <rect x="256" y="274" width="118" height="26" rx="13" fill="#FEE2E2"/>
+    <text x="315" y="291" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#B91C1C">Needs Review</text>
+    <text x="60" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Budget: $680,000</text>
+    <text x="218" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Actual: $757,520</text>
+    <text x="60" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="700" fill="#B91C1C">+$77,520</text>
+    <text x="196" y="370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#B91C1C">(+11.4% USD)</text>
+    <rect x="60" y="394" width="314" height="10" rx="5" fill="#F1ECE1"/>
+    <rect x="60" y="394" width="314" height="10" rx="5" fill="#DC2626"/>
+    <text x="60" y="432" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#1D3557">HVAC Maintenance · Note pending</text>
+    <text x="60" y="452" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#B91C1C">Open POs + emergency chiller replacement.</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="419" y="254" width="362" height="218" rx="16" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <rect x="419" y="254" width="362" height="6" rx="3" fill="#2A9D8F"/>
+    <text x="443" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700" fill="#1D3557">London Hub</text>
+    <rect x="659" y="274" width="98" height="26" rx="13" fill="#DCFCE7"/>
+    <text x="708" y="291" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#166534">Approved</text>
+    <text x="443" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Budget: £480,000</text>
+    <text x="601" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Actual: £471,360</text>
+    <text x="443" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="700" fill="#166534">-£8,640</text>
+    <text x="562" y="370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#166534">(-1.8% GBP)</text>
+    <rect x="443" y="394" width="314" height="10" rx="5" fill="#F1ECE1"/>
+    <rect x="443" y="394" width="302" height="10" rx="5" fill="#2A9D8F"/>
+    <text x="443" y="432" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#1D3557">Signed off · Within threshold</text>
+    <text x="443" y="452" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Contractor renewals shifted to next quarter.</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="802" y="254" width="362" height="218" rx="16" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <rect x="802" y="254" width="362" height="6" rx="3" fill="#2A9D8F"/>
+    <text x="826" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700" fill="#1D3557">Zurich Hub</text>
+    <rect x="1042" y="274" width="98" height="26" rx="13" fill="#DCFCE7"/>
+    <text x="1091" y="291" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#166534">Approved</text>
+    <text x="826" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Budget: CHF 460,000</text>
+    <text x="984" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#64748B">Actual: CHF 462,760</text>
+    <text x="826" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="700" fill="#166534">+CHF 2,760</text>
+    <text x="990" y="370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#166534">(+0.6% CHF)</text>
+    <rect x="826" y="394" width="314" height="10" rx="5" fill="#F1ECE1"/>
+    <rect x="826" y="394" width="312" height="10" rx="5" fill="#2A9D8F"/>
+    <text x="826" y="432" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#1D3557">Signed off · Within threshold</text>
+    <text x="826" y="452" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">All cost centers validated ahead of cutoff.</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="496" width="690" height="220" rx="16" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="60" y="530" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1D3557">Overspend Alert Queue</text>
+    <text x="564" y="530" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#64748B">1 active exception</text>
+    <line x1="60" y1="546" x2="702" y2="546" stroke="#EFECE4" stroke-width="1"/>
+    <rect x="60" y="560" width="642" height="62" rx="10" fill="#FAF7F2"/>
+    <rect x="74" y="576" width="84" height="26" rx="13" fill="#FEE2E2"/>
+    <text x="116" y="593" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#B91C1C">New York</text>
+    <text x="172" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#1D3557">HVAC Maintenance (+$77.5k / +11.4%)</text>
+    <text x="172" y="606" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Open POs: $18.4k · Variance note required before CFO sign-off</text>
+    <rect x="596" y="576" width="90" height="28" rx="8" fill="#1D3557"/>
+    <text x="641" y="594" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#FAF7F2">Add Note</text>
+    <rect x="60" y="636" width="642" height="62" rx="10" fill="#FAF7F2"/>
+    <rect x="74" y="652" width="84" height="26" rx="13" fill="#DCFCE7"/>
+    <text x="116" y="669" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#166534">London</text>
+    <text x="172" y="662" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#1D3557">Cloud Infrastructure (-£8.6k / -1.8%)</text>
+    <text x="172" y="682" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Open POs: £4.2k · Cleared and signed off by hub lead</text>
+    <rect x="596" y="652" width="90" height="28" rx="8" fill="#DCFCE7"/>
+    <text x="641" y="670" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#166534">Cleared</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="748" y="496" width="416" height="220" rx="16" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="772" y="530" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1D3557">Day-2 Sign-Off Tracker</text>
+    <line x1="772" y1="546" x2="1140" y2="546" stroke="#EFECE4" stroke-width="1"/>
+    <circle cx="786" cy="574" r="10" fill="#2A9D8F"/>
+    <path d="M781 574 L785 578 L792 570" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="808" y="579" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#1D3557">Zurich hub signed off</text>
+    <text x="1140" y="579" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#2A9D8F">08:30 CET</text>
+    <circle cx="786" cy="614" r="10" fill="#2A9D8F"/>
+    <path d="M781 614 L785 618 L792 610" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="808" y="619" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#1D3557">London hub signed off</text>
+    <text x="1140" y="619" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#2A9D8F">09:15 GMT</text>
+    <circle cx="786" cy="654" r="10" fill="#E9C46A"/>
+    <circle cx="786" cy="654" r="4" fill="#1D3557"/>
+    <text x="808" y="659" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#1D3557">New York HVAC note pending</text>
+    <text x="1140" y="659" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#92400E">Due 14:00 EST</text>
+    <circle cx="786" cy="692" r="10" fill="#E5E0D5"/>
+    <text x="808" y="697" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#64748B">CFO final sign-off</text>
+    <text x="1140" y="697" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#64748B">Day 2 close</text>
+  </g>
+</svg>

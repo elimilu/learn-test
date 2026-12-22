@@ -31,7 +31,7 @@ export const discoverLessons: LearnLesson[] = [
   },
   {
     ...base, title: 'From Conversation to Outcome', duration: '4 min',
-    summary: 'When you open Replit’s home screen, you’ll see a large composer, also called the prompt box.',
+    summary: 'When you open Replit’s home screen, you’ll see a large prompt box.',
     openingImage: { src: '/images/replit-home-anonymized.png', alt: 'Replit home screen with the large prompt box below the greeting. Names, avatars, and project titles are fictional.' },
     entryLink: 'https://replit.com/~',
     introduction: ['It’s one of the main ways you interact with Replit. Everything starts with a chat where you explain what you want to achieve.', 'In this lesson, you’ll brainstorm birthday-party themes, choose one, and ask for a picture. Keep the same chat open so you can build on your ideas.', 'Feel free to use your own party details. If you don’t have a party in mind, use the example prompts below.'],
