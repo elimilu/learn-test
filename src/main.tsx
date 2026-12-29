@@ -24,6 +24,7 @@ import "./styles.css";
 import "./layout-overrides.css";
 import "./standalone.css";
 import "./video-learning.css";
+import { GuidedHome, HomeSidebar, ShellBrand } from "./replit-shell";
 
 type Theme = "light" | "dark";
 type Palette = "neutral" | "replit" | "silver";
@@ -950,7 +951,7 @@ const pillarCategory = (id: CoursePillarId) => id === "discover" || id === "ai"
 type ResumeTarget = { lessonTitle: string; moduleTitle: string; done: number; total: number; onClick: () => void };
 
 // welcomeDismissed comes from the database (undefined = not loaded or unavailable, then the browser flag is used).
-function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismissed, welcomeReady = true, onWelcomeDismissed }: { onStart: (pillar: CoursePillar) => void; learnerName?: string; learnerKey?: string; resume?: ResumeTarget; welcomeDismissed?: boolean; welcomeReady?: boolean; onWelcomeDismissed?: () => void }) {
+function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismissed, welcomeReady = true, onWelcomeDismissed, completed, onOpenModule, chat }: { completed: string[]; onOpenModule: (module: CourseModule) => void; chat?: ReactNode;  onStart: (pillar: CoursePillar) => void; learnerName?: string; learnerKey?: string; resume?: ResumeTarget; welcomeDismissed?: boolean; welcomeReady?: boolean; onWelcomeDismissed?: () => void }) {
   const welcomeDialog = useRef<HTMLDialogElement>(null);
   const greeted = useRef(false);
   const [hasProjects, setHasProjects] = useState(false);
@@ -976,17 +977,8 @@ function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismisse
   }, [learnerName, learnerKey, welcomeDismissed, welcomeReady]);
   return (
     <article className="lesson-content learn-content-stage">
-      <p className="eyebrow">WELCOME TO REPLIT LEARN</p>
-      <h1>Start where you are. Build from there.</h1>
-      {resume && <section className="resume-card" aria-labelledby="resume-card-title">
-        <div className="resume-card-copy">
-          <p className="resume-card-eyebrow">Replit 101 · {resume.done} of {resume.total} lessons completed</p>
-          <h2 id="resume-card-title">Pick up right where you left off</h2>
-          <p>Next up: <strong>{resume.lessonTitle}</strong> <span>in {resume.moduleTitle}</span></p>
-          <div className="resume-card-progress" role="progressbar" aria-label="Course progress" aria-valuemin={0} aria-valuemax={resume.total} aria-valuenow={resume.done}><i style={{ width: `${Math.round((resume.done / resume.total) * 100)}%` }} /></div>
-        </div>
-        <button type="button" className="recipe-create-button resume-card-button" onClick={resume.onClick}>Continue lesson <Icons.ArrowRight size={18} aria-hidden="true" /></button>
-      </section>}
+      <GuidedHome name={learnerName} resume={resume} completed={completed} onOpenModule={onOpenModule} chat={chat}
+        onStart={() => onStart(coursePillars.find((pillar) => pillar.id === 'discover')!)} />
       {learnerName !== undefined && <dialog ref={welcomeDialog} className="learner-welcome learner-welcome-modal" aria-labelledby="learner-welcome-title" onClose={() => onWelcomeDismissed?.()}>
         <button className="welcome-modal-close" aria-label="Close welcome" onClick={() => welcomeDialog.current?.close()}><Icons.X size={20} /></button>
         <span className="learner-welcome-icon" aria-hidden="true"><Icons.Sparkles size={24} /></span>
@@ -1012,8 +1004,7 @@ function WelcomePage({ onStart, learnerName, learnerKey, resume, welcomeDismisse
         </div>
       </div>
       <small className="caption">Video · See what creating with Replit can look like</small>
-      <p>Start with a little curiosity. Explore the essentials in Replit 101, or build your understanding of apps in Build. Each path gives you clear explanations and small opportunities to learn by doing.</p>
-      <section className="learn-path-intro">
+      <section className="learn-path-intro" id="all-courses">
         <p className="eyebrow">CHOOSE A COURSE</p>
         <h3>Choose your next step.</h3>
         <p>Start with Replit 101 and work through each lesson in order. Other courses are coming soon.</p>
@@ -1336,7 +1327,8 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
   const activeModuleGroupIndex = activePillar && module ? activePillar.modules.indexOf(module) : -1;
 
   return (
-    <main className={`learn-page ${entryRevealing ? 'course-entry-revealing' : ''} ${showCourseNavigation ? "" : "welcome-mode"} ${showCourseNavigation && courseNavCollapsed ? "course-nav-collapsed" : ""}`}>
+    <main className={`learn-page ${entryRevealing ? 'course-entry-revealing' : ''} ${showCourseNavigation ? "" : "welcome-mode"} ${location.pathname === "/" ? "has-home-sidebar" : ""} ${showCourseNavigation && courseNavCollapsed ? "course-nav-collapsed" : ""}`}>
+      {location.pathname === "/" && <HomeSidebar completed={completedLessons} onOpenModule={startModule} />}
       {showCourseNavigation && <>
         <button
           className="course-mobile-toggle"
@@ -1348,7 +1340,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
         </button>
         <aside id="learn-course-nav" className={`course-nav ${mobileNavOpen ? "mobile-open" : ""} ${courseNavCollapsed ? "desktop-collapsed" : ""}`}>
         <div className="course-nav-header">
-          <strong>{activePillar ? activePillar.title : "Course navigation"}</strong>
+          <strong><ShellBrand /></strong>
           <button
             className="course-desktop-collapse"
             type="button"
@@ -1363,7 +1355,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
         </div>
         <div id="course-navigation-contents" className="course-navigation-contents">
         <button className="course-welcome" onClick={() => navigate("/")}>
-          <b>←</b><span>All courses</span>
+          <b><Icons.House size={15} /></b><span>Home</span>
         </button>
         {activePillar && [activePillar].map((pillar) => {
           return (
@@ -1422,7 +1414,6 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
       </>}
       <div className="learn-main-column">
         {LEARN_DEV_MODE && <p role="status" className="caption">Development mode: all courses and lessons are open. Account actions still require sign-in.</p>}
-        {composer}
         {lesson && module && canBrowseLessons && !currentLocked ? (
           <LessonPage
             key={currentUrl}
@@ -1469,7 +1460,7 @@ function LearnPage({ composer, chatOpen = false }: { composer?: ReactNode; chatO
           // instead of flashing the homepage and its video.
           <article className="lesson-content learn-content-stage" aria-busy="true" aria-label="Loading lesson" />
         ) : (
-          <WelcomePage onStart={startPillar} learnerName={access === 'signed-in' ? learnerName : undefined} learnerKey={access === 'signed-in' ? learnerKey : undefined} resume={access === 'signed-in' ? resumeTarget : undefined}
+          <WelcomePage onStart={startPillar} completed={completedLessons} onOpenModule={startModule} chat={composer} learnerName={access === 'signed-in' ? learnerName : undefined} learnerKey={access === 'signed-in' ? learnerKey : undefined} resume={access === 'signed-in' ? resumeTarget : undefined}
             welcomeDismissed={serverProgress ? welcomeDismissed : undefined}
             welcomeReady={progressSettled}
             onWelcomeDismissed={() => {
@@ -1716,9 +1707,12 @@ function App() {
   const [askTurns, setAskTurns] = useState<AskTurn[]>([]);
   const [askViewMode, setAskViewMode] = useState<AskViewMode>("split");
   const [chatDismissedOn, setChatDismissedOn] = useState<string | null>(null);
-  // Assistant opens only when the learner asks something, not automatically.
-  const showLessonChat = askTurns.length > 0;
-  const closeLessonChat = () => { setAskTurns([]); setChatDismissedOn(location.pathname); };
+  // On lessons the assistant is the middle pane. Narrow screens keep it closed so the lesson comes first.
+  const onLesson = location.pathname.startsWith("/learn/");
+  const [chatCollapsed, setChatCollapsed] = useState(() => window.matchMedia("(max-width: 1100px)").matches);
+  const showLessonChat = (onLesson || askTurns.length > 0) && !chatCollapsed;
+  const closeLessonChat = () => { if (!onLesson) setAskTurns([]); setChatCollapsed(true); setAskViewMode("split"); setChatDismissedOn(location.pathname); };
+  useEffect(() => { if (askTurns.length > 0) setChatCollapsed(false); }, [askTurns.length]);
   useEffect(() => { setChatDismissedOn(null); }, [location.pathname]);
   const [selectedAskAppId, setSelectedAskAppId] = useState("");
   useEffect(() => {
@@ -1912,7 +1906,7 @@ function App() {
           </section>
         ) : (
           <div className={showLessonChat ? "learn-with-ask" : ""}>
-            <LearnPage chatOpen={showLessonChat} />
+            <LearnPage chatOpen={showLessonChat} composer={askTurns.length > 0 ? undefined : composer} />
             {showLessonChat && (
               <aside className={`ask-chat-blade standalone-ask-blade ${chatHighlighted ? "chat-rainbow-highlight" : ""}`} tabIndex={-1} aria-label="Lesson chat">
                 <AskConversationView turns={askTurns} mode={askViewMode} onModeChange={setAskViewMode} onBack={closeLessonChat} />
@@ -1932,6 +1926,7 @@ function App() {
             )}
           </div>
         )}
+        {onLesson && chatCollapsed && <button type="button" className="rs-chat-open" onClick={() => setChatCollapsed(false)}><Icons.Sparkles size={16} /> Lesson assistant</button>}
       </div>
     </div>
     </RecipeBuildProvider>
