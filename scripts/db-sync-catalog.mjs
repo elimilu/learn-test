@@ -9,7 +9,7 @@ const url = process.env.NEON_DATABASE_URL;
 if (!url) throw new Error("NEON_DATABASE_URL is not set");
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const entry = resolve(root, "src/course-structure.ts");
-const compiled = (await build({ entryPoints: [entry], bundle: true, write: false, format: "esm", target: "es2022" })).outputFiles[0].text;
+const compiled = (await build({ entryPoints: [entry], bundle: true, write: false, format: "esm", target: "es2022", define: { "import.meta.env.DEV": "false" } })).outputFiles[0].text;
 const { catalogRows } = await import(`data:text/javascript;base64,${Buffer.from(`${compiled}\n//# sourceURL=${pathToFileURL(entry).href}`).toString("base64")}`);
 const { courses, modules, lessons, unlocks } = catalogRows();
 
